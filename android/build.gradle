@@ -1,0 +1,59 @@
+buildscript {
+    ext.kotlin_version = '1.9.10'
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.9.1'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.buildDir = '../build'
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    project.evaluationDependsOn(':app')
+}
+
+// ----- Safe force-compileSdk block for all android subprojects (plugins) -----
+subprojects { proj ->
+    // helper to set compile/target sdk when possible
+    def setCompileTarget = {
+        try {
+            if (proj.hasProperty("android")) {
+                try {
+                    proj.android.compileSdk = 36
+                } catch (ignored) {}
+                try {
+                    proj.android.defaultConfig.targetSdk = 36
+                } catch (ignored) {}
+            }
+        } catch (ignored) {}
+    }
+
+    // If the project is already evaluated, set directly
+    if (proj.state.executed) {
+        setCompileTarget()
+    } else {
+        // Otherwise register an afterEvaluate callback safely
+        proj.afterEvaluate {
+            setCompileTarget()
+        }
+    }
+}
+// ------------------------------------------------------------------------------
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}
